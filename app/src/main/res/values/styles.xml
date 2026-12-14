@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.Kafra" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#101312</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#101312</item>
+        <item name="android:colorAccent">#E9C58D</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
