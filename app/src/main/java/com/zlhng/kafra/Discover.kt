@@ -47,7 +47,7 @@ fun DiscoverScreen(vault: Vault) {
     var newsFilter by rememberSaveable { mutableStateOf("All") }
     var showFilter by rememberSaveable { mutableStateOf("Latest") }
     var refreshing by remember { mutableStateOf(false) }
-    val player = if (podcasts || listening.queue.isNotEmpty()) rememberPlayback() else null
+    val player = rememberPlayback()
     val sources = feeds.filter { (it.topic == PODCAST) == podcasts }
     val failures = sources.count { it.failed }
     val currentFilter = if (podcasts) showFilter else if (hidden && newsFilter == "Portfolio") "All" else newsFilter
@@ -94,6 +94,7 @@ fun DiscoverScreen(vault: Vault) {
                 }
             }
         }
+        item { CommutePanel(vault, feeds, listening, player) }
         item {
             Row(Modifier.fillMaxWidth()) {
                 listOf("News", PODCAST).forEachIndexed { i, label ->
@@ -229,7 +230,7 @@ private fun EpisodeRow(story: Story, saved: Boolean, player: KafraPlaybackServic
                     Icon(if (queued) Icons.Outlined.RemoveCircleOutline else Icons.Outlined.Add,
                         if (queued) "Remove from queue" else "Add to queue", tint = if (queued) Gold else Muted)
                 }
-                SaveButton(saved, onSave)
+                if (!story.briefing) SaveButton(saved, onSave)
             }
         }
     }
@@ -278,7 +279,7 @@ private fun PlaybackPanel(player: KafraPlaybackService, state: Listening, openQu
                     if (status.playing) "Pause" else "Play")
             }
             IconButton(onClick = { player.seek(current + 30_000) }) { Icon(Icons.Outlined.Forward30, "Forward 30 seconds") }
-            IconButton(onClick = { player.remove(episode) }) {
+            IconButton(onClick = { if (state.queue.size == 1) player.remove(episode) else player.skip() }) {
                 if (state.queue.size == 1) Icon(Icons.Outlined.Close, "Close player")
                 else Icon(Icons.Outlined.SkipNext, "Next episode")
             }

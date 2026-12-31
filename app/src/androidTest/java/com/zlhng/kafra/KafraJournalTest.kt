@@ -19,8 +19,10 @@ class KafraJournalTest {
     fun writeEntryFromActivityAndReviewTheWeek() {
         val vault = Vault.get(InstrumentationRegistry.getInstrumentation().targetContext)
         val planner = vault.read(PLANNER_KEY, DayPlanner())
+        // Exchange rates may already have been refreshed in the background.
+        val ledger = vault.read("ledger", Ledger())
         val masked = vault.read("masked", false)
-        assertTrue("Use a clean debug emulator", planner.tasks.isEmpty() && vault.read("ledger", Ledger()) == Ledger() &&
+        assertTrue("Use a clean debug emulator", planner.tasks.isEmpty() && ledger.accounts.isEmpty() && ledger.entries.isEmpty() &&
             vault.read(JOURNAL_KEY, Journal()) == Journal() && !vault.read("lock", false))
         try {
             val task = PlannerTask("Sample report", today().toString())

@@ -158,6 +158,7 @@ class Vault private constructor(context: Context) {
         archive.documents["ai"]?.let { json.decodeFromString<AiHistory>(it) }
         archive.documents[DISCOVER_SAVED]?.let { json.decodeFromString<List<Story>>(it) }
         archive.documents[DISCOVER_FEEDS]?.let { json.decodeFromString<List<Channel>>(it) }
+        archive.documents[COMMUTE]?.let { json.decodeFromString<Commute>(it) }
         archive.documents[LISTEN]?.let { json.decodeFromString<Listening>(it) }
         val replacement = data.value.filterKeys { !portable(it) } + archive.documents
         writer.submit {
@@ -172,4 +173,4 @@ class Vault private constructor(context: Context) {
 }
 
 @Serializable private data class Archive(val version: Int = 1, val documents: Map<String,String>)
-private fun portable(key: String) = key in setOf("ledger", "planner", PLAN_KEY, JOURNAL_KEY, "ai", "library", "discover.preferences", "discover.listening")
+private fun portable(key: String) = key in setOf("ledger", "planner", PLAN_KEY, JOURNAL_KEY, "ai", "library", "discover.preferences", "discover.listening", COMMUTE)

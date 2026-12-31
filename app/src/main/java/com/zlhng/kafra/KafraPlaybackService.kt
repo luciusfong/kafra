@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.net.Uri
 import android.os.Binder
 import android.os.Handler
 import android.os.IBinder
@@ -18,13 +19,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.serialization.Serializable
+import java.time.LocalTime
 
 internal const val LISTEN = "discover.listening"
 private const val BIND_PLAYER = "com.zlhng.kafra.bindPlayer"
@@ -33,7 +40,10 @@ private const val BIND_PLAYER = "com.zlhng.kafra.bindPlayer"
 internal data class Listening(
     val queue: List<Story> = emptyList(),
     val positions: Map<String, Long> = emptyMap(),
-    val speed: Float = 1f
+    val speed: Float = 1f,
+    // Finished or skipped episodes, and suggestions added by commute mode.
+    val heard: List<String> = emptyList(),
+    val auto: List<String> = emptyList()
 ) {
     fun playNow(episode: Story) =
         copy(queue = listOf(episode) + queue.drop(1).filterNot { it.url == episode.url })
@@ -47,7 +57,8 @@ internal data class Listening(
     }
 
     fun finished(url: String): Listening =
-        record(url, 0).copy(queue = queue.filterNot { it.url == url })
+        record(url, 0).copy(queue = queue.filterNot { it.url == url },
+            heard = if (url.startsWith("https:")) (heard - url + url).takeLast(300) else heard)
 }
 
 internal data class PlaybackStatus(
@@ -58,7 +69,25 @@ internal data class PlaybackStatus(
     val failed: Boolean = false
 )
 
+/** The player holds one item at a time, so map the car's or headset's next button to Kafra's queue. */
+@androidx.annotation.OptIn(UnstableApi::class)
+private class QueueControls(player: Player, private val next: () -> Unit) : ForwardingSimpleBasePlayer(player) {
+    override fun getState(): State {
+        val state = super.getState()
+        return state.buildUpon().setAvailableCommands(state.availableCommands.buildUpon()
+            .addAll(Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM).build()).build()
+    }
+
+    override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
+        if (seekCommand != Player.COMMAND_SEEK_TO_NEXT && seekCommand != Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+            return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
+        next()
+        return Futures.immediateVoidFuture()
+    }
+}
+
 /** The service owns the player and all queue changes, including advancement while the UI is gone. */
+@androidx.annotation.OptIn(UnstableApi::class)
 class KafraPlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var session: MediaSession
@@ -67,6 +96,11 @@ class KafraPlaybackService : MediaSessionService() {
     private val main = Handler(Looper.getMainLooper())
     private var changingItem = false
     internal var status by mutableStateOf(PlaybackStatus())
+        private set
+
+    internal var preparing by mutableStateOf(false)
+        private set
+    internal var notice by mutableStateOf("")
         private set
 
     internal inner class LocalBinder : Binder() {
@@ -85,6 +119,16 @@ class KafraPlaybackService : MediaSessionService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (!isPlaying && !changingItem) savePosition()
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            val id = player.currentMediaItem?.mediaId ?: return
+            val story = vault.read(LISTEN, Listening()).queue.firstOrNull { it.url == id } ?: return
+            val file = audioFile(this@KafraPlaybackService, story)
+            if (!file.exists()) return
+            // A damaged local copy should not end the drive. Stream the episode, or move past the headlines.
+            file.delete()
+            main.post { loadCurrent(play = true) }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -109,7 +153,7 @@ class KafraPlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .setHandleAudioBecomingNoisy(true)
             .build()
-        session = MediaSession.Builder(this, player).build()
+        session = MediaSession.Builder(this, QueueControls(player) { main.post { skip() } }).build()
         addSession(session)
         player.addListener(callbacks)
         initialization.launch {
@@ -155,16 +199,20 @@ class KafraPlaybackService : MediaSessionService() {
         changingItem = true
         try {
             player.pause()
+            // Spoken headlines are temporary. Drop them once their file is gone, such as after a restore.
+            if (vault.read(LISTEN, Listening()).queue.firstOrNull()?.let { it.briefing && !audioFile(this, it).exists() } == true)
+                update { it.copy(queue = it.queue.drop(1)) }
             val state = vault.read(LISTEN, Listening())
             val episode = state.queue.firstOrNull()
-            if (episode == null || secureFeedUrl(episode.url) == null) {
+            val source = episode?.let(::source)
+            if (episode == null || source == null) {
                 player.stop()
                 player.clearMediaItems()
                 return
             }
             val info = MediaMetadata.Builder().setTitle(episode.title).setArtist(episode.publisher)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE).build()
-            val item = MediaItem.Builder().setMediaId(episode.url).setUri(episode.url).setMediaMetadata(info).build()
+            val item = MediaItem.Builder().setMediaId(episode.url).setUri(source).setMediaMetadata(info).build()
             player.setMediaItem(item, state.positions[episode.url] ?: 0L)
             player.setPlaybackSpeed(state.speed.coerceIn(0.5f, 3f))
             if (play) {
@@ -174,6 +222,47 @@ class KafraPlaybackService : MediaSessionService() {
         } finally {
             changingItem = false
             publish()
+        }
+    }
+
+    private fun source(episode: Story): Uri? {
+        val file = audioFile(this, episode)
+        return if (file.exists()) Uri.fromFile(file) else secureFeedUrl(episode.url)?.let(Uri::parse)
+    }
+
+    /** Moves on and keeps the skipped episode out of later commutes. */
+    internal fun skip() {
+        val id = player.currentMediaItem?.mediaId ?: return
+        val continuePlaying = status.playing
+        update { it.finished(id) }
+        loadCurrent(play = continuePlaying)
+    }
+
+    internal fun startCommute() {
+        if (preparing) return
+        preparing = true
+        notice = ""
+        initialization.launch {
+            try {
+                val settings = vault.read(COMMUTE, Commute())
+                val now = System.currentTimeMillis()
+                // Cached stories are good enough if the network is slow. Never hold up the drive.
+                if (cachedFeeds(vault).any { now - it.refreshed > 2 * 60 * 60_000L }) withTimeoutOrNull(5_000) { refreshFeeds(vault) }
+                val feeds = cachedFeeds(vault)
+                val script = if (settings.headlines) headlineScript(commuteStories(feeds, now), LocalTime.now(Malaysia).hour) else ""
+                val spoken = speakHeadlines(this@KafraPlaybackService, script, now)
+                if (script.isNotEmpty() && spoken == null)
+                    notice = "Headlines could not be read aloud. Check the English voice in Android text-to-speech settings."
+                savePosition()
+                update { state ->
+                    val target = commuteTarget(settings, state.speed, spoken?.seconds ?: 0)
+                    state.commute(listOfNotNull(spoken) + commuteQueue(feeds, state, target, now, vault.read(COMMUTE_FILES, CommuteFiles()).urls))
+                }
+                if (vault.read(LISTEN, Listening()).queue.isEmpty()) notice = "Nothing to play yet. Refresh your feeds or follow another show."
+                loadCurrent(play = true)
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { notice = "Could not prepare your commute. Try again." }
+            finally { preparing = false }
         }
     }
 
