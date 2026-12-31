@@ -17,26 +17,26 @@ import java.util.Currency
 import java.util.Locale
 import kotlin.math.abs
 
-private fun Double?.asText() = this?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty()
-private fun String.number() = trim().toBigDecimalOrNull()?.toDouble()?.takeIf { it.isFinite() && abs(it) < 1e16 }
-private fun String.validCurrency() = length == 3 && runCatching { Currency.getInstance(this) }.isSuccess
+internal fun Double?.asText() = this?.toBigDecimal()?.stripTrailingZeros()?.toPlainString().orEmpty()
+internal fun String.number() = trim().toBigDecimalOrNull()?.toDouble()?.takeIf { it.isFinite() && abs(it) < 1e16 }
+internal fun String.validCurrency() = length == 3 && runCatching { Currency.getInstance(this) }.isSuccess
 
 @Composable
-private fun Amount(value: String, label: String, modifier: Modifier = Modifier, change: (String) -> Unit) {
+internal fun Amount(value: String, label: String, modifier: Modifier = Modifier, change: (String) -> Unit) {
     OutlinedTextField(value, { if (it.length <= 32) change(it) }, modifier.fillMaxWidth(),
         label = { Text(label) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
 
 @Composable
-private fun CurrencyCode(value: String, change: (String) -> Unit) {
+internal fun CurrencyCode(value: String, change: (String) -> Unit) {
     Field(value, { change(it.trim().uppercase(Locale.ROOT).take(3)) }, "Currency · 3 letters")
 }
 
 @Composable
-private fun DateRow(value: String, change: (String) -> Unit) {
+internal fun DateRow(value: String, label: String = "Date", change: (String) -> Unit) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Label("Date")
+        Label(label)
         OutlinedButton({
             val day = LocalDate.parse(value)
             DatePickerDialog(context, { _, year, m, d -> change(LocalDate.of(year, m + 1, d).toString()) },
@@ -46,14 +46,14 @@ private fun DateRow(value: String, change: (String) -> Unit) {
 }
 
 @Composable
-private fun ChoiceRow(values: List<String>, selected: String, pick: (String) -> Unit) {
+internal fun ChoiceRow(values: List<String>, selected: String, pick: (String) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         values.forEach { choice -> Tag(choice, choice == selected) { pick(choice) } }
     }
 }
 
 @Composable
-private fun DeleteButton(label: String, remove: () -> Unit) {
+internal fun DeleteButton(label: String, remove: () -> Unit) {
     var armed by remember { mutableStateOf(false) }
     if (!armed) TextButton({ armed = true }) { Text(label, color = Coral) }
     else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

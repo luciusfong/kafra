@@ -68,15 +68,14 @@ internal fun Ledger.myr(amount: Double, currency: String): Double? =
 
 fun Ledger.netWorth(): Double = latest().sumOf { myr(it.total, it.currency) ?: 0.0 }
 
-/** Carry balances forward between observations, keeping FX constant across the chart. */
-internal fun Ledger.worthSeries(): List<Pair<String, Double>> {
-    val byAccount = mutableMapOf<String, Double>()
-    return accounts.groupBy { it.date }.toSortedMap().mapNotNull { (date, items) ->
-        items.forEach { balance ->
-            val converted = myr(balance.total, balance.currency)
-            if (converted != null) byAccount[balance.id] = converted else byAccount.remove(balance.id)
-        }
-        if (byAccount.isEmpty()) null else date to byAccount.values.sum()
+/** Carry balances and debts forward between observations, keeping FX constant across the chart. */
+internal fun Ledger.worthSeries(debts: List<Debt> = emptyList()): List<Pair<String, Double>> {
+    val current = mutableMapOf<String, Double>()
+    val observed = accounts.map { Triple(it.date, it.id, myr(it.total, it.currency)) } +
+        debts.flatMap { debt -> debt.history.map { Triple(it.date, "debt|" + debt.id, myr(-it.amount, debt.currency)) } }
+    return observed.groupBy { it.first }.toSortedMap().mapNotNull { (date, items) ->
+        items.forEach { (_, id, value) -> if (value != null) current[id] = value else current.remove(id) }
+        if (current.isEmpty()) null else date to current.values.sum()
     }
 }
 
@@ -175,14 +174,15 @@ internal fun Ledger.flow(rows: List<Entry>): CashFlow {
 
 fun Ledger.spending(month: String): Double = flow(classified().filter { it.date.startsWith(month) }).expenses
 
-fun Ledger.briefing(): String {
+internal fun Ledger.briefing(debts: List<Debt> = emptyList()): String {
     if (accounts.isEmpty() && entries.isEmpty()) return "Add your accounts in Wealth to see your daily recap."
     val yesterday = today().minusDays(1).toString()
     val rows = classified().filter { it.date == yesterday }
-    val series = worthSeries()
+    val series = worthSeries(debts)
     val now = series.lastOrNull()
     val prior = series.lastOrNull { it.first < yesterday }
-    val missing = latest().any { myr(it.total, it.currency) == null } || rows.any { myr(it.amount, it.currency) == null }
+    val missing = latest().any { myr(it.total, it.currency) == null } || rows.any { myr(it.amount, it.currency) == null } ||
+        debts.any { myr(1.0, it.currency) == null }
     return buildString {
         if (rows.isEmpty()) append("No transactions recorded yesterday.")
         else append("Yesterday’s spending ${money(flow(rows).expenses)}.")

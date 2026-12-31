@@ -19,11 +19,21 @@ Open **Wealth → Accounts**, choose an institution and tap **Enter account manu
 
 Open **Wealth → Overview** to [track Claude, Gemini and ChatGPT usage and billing](AI.md). Keep monthly subscription and API charges separate. AI records never create extra bank transactions.
 
+## Plan
+
+Open **Wealth → Plan**.
+
+- **Bills** repeat monthly, quarterly or yearly. Kafra reminds you at 9 AM on the due day and up to a week before. Marking a bill as paid moves it to the next due date. It does not add a transaction.
+- **Cash after bills** subtracts unpaid bills for the next 30 days from your bank and wallet balances. Investments are not counted.
+- **Budgets** are monthly MYR limits by category, compared with the transactions in Activity.
+- **Debts** are dated amounts owed. They reduce net worth from their first date. Add a payment and an effective yearly rate to estimate the payoff date.
+- **Goals** track a typed amount or one linked account, and show how much to set aside each month.
+
 ## Discover and Today
 
 - **Discover → News** groups Malaysian, world, market, business and technology headlines. The Portfolio filter matches holdings against headlines on the phone. Tap a story to read the original or bookmark it for later.
 - **Discover → Podcasts** starts with Global News Podcast and Planet Money. Search Apple Podcasts or add an HTTPS feed. Stream episodes in the background, change speed, queue the next show and resume where you stopped. Saved episodes require a connection to stream.
-- **Today** brings together yesterday’s spending, account updates, headlines and your agenda. Tap **Add task** for priorities, recurring tasks and reminders. Use the bell to enable notifications or change the default 7 AM Malaysia time briefing. Android may delay alerts to conserve battery.
+- **Today** brings together yesterday’s spending, bills due this week, budgets you have exceeded, account updates, headlines and your agenda. Tap **Add task** for priorities, recurring tasks and reminders. Use the bell to enable notifications or change the default 7 AM Malaysia time briefing. Android may delay alerts to conserve battery.
 - **Today → Inbox → Google** optionally connects [Google Calendar and Gmail](GOOGLE.md) with read access. Turn a message into a task or draft a reply for review in Gmail. Supported devices can generate summaries and drafts locally with Gemini Nano. Other devices can use excerpts and templates.
 
 ## Protect and move your data
@@ -32,7 +42,7 @@ The eye icon hides sensitive details. For access control, enable biometric locki
 
 **Back up before uninstalling or changing phones.** Go to **Settings → Encrypted backup → Export**, enter a unique password of at least 10 characters and save the `.kafra` file somewhere private outside the app. Passwords cannot be recovered. Keep backups, statements, signing keys and credentials out of the public repository.
 
-To restore, choose **Restore**, confirm replacement, enter the password and select the file. This replaces the ledger, AI records, planner, subscriptions, saved items and listening state. The backup excludes provider credentials, email and calendar caches. Reconnect Google after restoring. On a new phone, reconnect your brokers too.
+To restore, choose **Restore**, confirm replacement, enter the password and select the file. This replaces the ledger, plan, AI records, planner, subscriptions, saved items and listening state. The backup excludes provider credentials, email and calendar caches. Reconnect Google after restoring. On a new phone, reconnect your brokers too.
 
 ## Install or build
 
