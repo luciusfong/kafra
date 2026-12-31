@@ -55,7 +55,7 @@ private fun pickTime(context: Context, value: String, change: (String) -> Unit) 
     }, time.hour, time.minute, true).show()
 }
 
-private fun notificationSettings(context: Context) {
+internal fun notificationSettings(context: Context) {
     context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
 }
@@ -231,6 +231,7 @@ private fun TodayBriefing(
     vault: Vault, current: LocalDate, plan: DayPlanner, permitted: Boolean, preferences: () -> Unit
 ) {
     val ledger = vault.observe("ledger", Ledger())
+    val wealthPlan = vault.observe(PLAN_KEY, MoneyPlan())
     val hidden = LocalHidden.current
     var expanded by rememberSaveable { mutableStateOf(false) }
     val month = YearMonth.from(current).toString()
@@ -254,7 +255,7 @@ private fun TodayBriefing(
         if (hidden) {
             Text("Financial details hidden", color = Muted)
         } else {
-            Text(remember(ledger, current) { ledger.briefing() }, style = MaterialTheme.typography.bodyLarge)
+            Text(remember(ledger, wealthPlan, current) { ledger.briefing(wealthPlan.debts) }, style = MaterialTheme.typography.bodyLarge)
             if (rows.isNotEmpty()) {
                 HorizontalDivider(color = LineTone)
                 val cash = flow.income - flow.expenses
@@ -266,6 +267,23 @@ private fun TodayBriefing(
                 )
                 if (rows.any { !it.transfer && ledger.myr(it.amount, it.currency) == null }) {
                     Text("Excludes transactions with missing FX rates.", color = Coral, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            val over = wealthPlan.budgetLines(flow).filter { it.left < 0 }
+            if (over.isNotEmpty()) {
+                HorizontalDivider(color = LineTone)
+                Label("Over budget")
+                over.forEach {
+                    Text("${it.category} · ${money(-it.left)} over", color = Coral, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            val due = wealthPlan.billsDue(current.plusDays(7))
+            if (due.isNotEmpty()) {
+                HorizontalDivider(color = LineTone)
+                Label("Bills this week")
+                due.forEach {
+                    Text("${it.bill.name} · ${money(it.bill.amount, it.bill.currency)} · ${dueLabel(it.date, current)}",
+                        color = if (it.date < current) Coral else Ink, style = MaterialTheme.typography.bodyMedium)
                 }
             }
             val renewals = vault.observe("ai", AiHistory()).renewals(current)

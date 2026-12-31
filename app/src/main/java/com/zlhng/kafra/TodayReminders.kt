@@ -40,8 +40,8 @@ fun scheduleToday(context: Context) {
 private fun enqueueNext(context: Context) {
     if (!remindersAllowed(context)) return
     val now = LocalDateTime.now(Malaysia)
-    val planner = Vault.get(context).read(PLANNER_KEY, DayPlanner())
-    val next = planner.nextReminder(now) ?: return
+    val vault = Vault.get(context)
+    val next = nextAlert(vault.read(PLANNER_KEY, DayPlanner()), vault.read(PLAN_KEY, MoneyPlan()), now) ?: return
     val request = OneTimeWorkRequestBuilder<TodayReminderWorker>()
         .setInputData(workDataOf(SLOT to next.toString()))
         .setInitialDelay(Duration.between(now, next).toMillis() + 1, TimeUnit.MILLISECONDS)
@@ -56,14 +56,23 @@ class TodayReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         val now = LocalDateTime.now(Malaysia)
         if (now < slot) return@withContext Result.retry()
         val context = applicationContext
-        val plan = Vault.get(context).read(PLANNER_KEY, DayPlanner())
-        // Android can delay work during Doze. Never surface yesterday's alert, or a deleted task.
-        if (now.toLocalDate() == slot.toLocalDate() && plan.nextReminder(slot.minusSeconds(1)) == slot &&
+        val planner = Vault.get(context).read(PLANNER_KEY, DayPlanner())
+        val money = Vault.get(context).read(PLAN_KEY, MoneyPlan())
+        val before = slot.minusSeconds(1)
+        // Android can delay work during Doze. Never surface yesterday's alert, or a deleted task or bill.
+        if (now.toLocalDate() == slot.toLocalDate() && nextAlert(planner, money, before) == slot &&
             remindersAllowed(context)
         ) {
-            val morning = plan.morningEnabled && plan.morningTime == slot.toLocalTime().toString()
+            val morning = planner.morningEnabled && planner.morningTime == slot.toLocalTime().toString()
+            val task = planner.nextReminder(before) == slot
+            val bill = money.nextReminder(before) == slot
             try {
-                showPrivateAlert(context, morning)
+                showPrivateAlert(context, morning, when {
+                    morning -> "Open your daily briefing and agenda."
+                    task && bill -> "You have a task due and a bill to pay."
+                    bill -> "You have a bill to pay."
+                    else -> "You have a task due."
+                })
             } catch (_: SecurityException) {
                 // Notification permission may have been revoked while the worker was running.
             }
@@ -73,7 +82,7 @@ class TodayReminderWorker(context: Context, params: WorkerParameters) : Coroutin
     }
 
     @SuppressLint("MissingPermission")
-    private fun showPrivateAlert(context: Context, morning: Boolean) {
+    private fun showPrivateAlert(context: Context, morning: Boolean, text: String) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(TODAY_CHANNEL, "Briefing and tasks", NotificationManager.IMPORTANCE_DEFAULT)
         channel.lockscreenVisibility = Notification.VISIBILITY_PRIVATE
@@ -87,7 +96,7 @@ class TodayReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         val alert = Notification.Builder(context, TODAY_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle("Kafra")
-            .setContentText(if (morning) "Open your daily briefing and agenda." else "You have a task due.")
+            .setContentText(text)
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)

@@ -67,6 +67,8 @@ private sealed interface WealthDialog {
 @Composable
 fun WealthScreen(vault: Vault) {
     val ledger = vault.observe("ledger", Ledger())
+    val plan = vault.observe(PLAN_KEY, MoneyPlan())
+    val remind = rememberReminders()
     val hidden = LocalHidden.current
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(false) }
@@ -89,7 +91,8 @@ fun WealthScreen(vault: Vault) {
         }
     }
     val flow = remember(filtered, ledger.rates) { ledger.flow(filtered) }
-    val missing = (latest.map { it.currency } + filtered.map { it.currency }).distinct().filter { ledger.myr(1.0, it) == null }
+    val missing = (latest.map { it.currency } + filtered.map { it.currency } +
+        plan.debts.map { it.currency } + plan.bills.map { it.currency }).distinct().filter { ledger.myr(1.0, it) == null }
     fun switch(index: Int, balance: ActivityAccount? = null, kind: String = "") {
         selectedId = balance?.id
         category = kind
@@ -125,7 +128,7 @@ fun WealthScreen(vault: Vault) {
                         if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                         else Icon(Icons.Rounded.Refresh, "Refresh connected accounts and exchange rates")
                     }
-                    FilledIconButton(onClick = {
+                    if (view != 3) FilledIconButton(onClick = {
                         open(if (view == 2) WealthDialog.Transaction(account = selected) else WealthDialog.Pick(false))
                     }) { Icon(Icons.Rounded.Add, if (view == 2) "Add transaction" else "Add account") }
                 }
@@ -133,7 +136,7 @@ fun WealthScreen(vault: Vault) {
         }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Overview", "Accounts", "Activity").forEachIndexed { i, s -> Tag(s, view == i) { switch(i) } }
+                listOf("Overview", "Accounts", "Activity", "Plan").forEachIndexed { i, s -> Tag(s, view == i) { switch(i) } }
             }
         }
         if (message.isNotEmpty()) item {
@@ -141,7 +144,7 @@ fun WealthScreen(vault: Vault) {
                 modifier = Modifier.clickable { message = "" }.padding(vertical = 4.dp))
         }
         if (view == 0) {
-            item { WorthCard(ledger) { open(WealthDialog.Pick(false)) } }
+            item { WorthCard(ledger, plan.debts) { open(WealthDialog.Pick(false)) } }
             if (latest.isNotEmpty() && !hidden) item { Allocation(ledger, latest) }
             item {
                 SectionTitle("Monthly cash flow", "Activity") { switch(2) }
@@ -167,6 +170,11 @@ fun WealthScreen(vault: Vault) {
                         }
                     }
                 }
+            }
+        } else if (view == 3) {
+            item {
+                if (hidden) Panel { Text("Show amounts to see your plan.", color = Muted) }
+                else PlanPanel(vault, ledger, plan, month, flow, { period = it.toString() }, remind)
             }
         } else {
             item {
@@ -277,7 +285,7 @@ private fun ProviderRow(name: String, subtitle: String, amount: String = "", onT
 }
 
 @Composable
-private fun ValueRow(title: String, value: String, detail: String, tap: (() -> Unit)? = null) {
+internal fun ValueRow(title: String, value: String, detail: String, tap: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().then(if (tap == null) Modifier else Modifier.clickable(onClick = tap)).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
@@ -318,9 +326,9 @@ private fun AccountDetails(b: Balance, ledger: Ledger, close: () -> Unit, show: 
 }
 
 @Composable
-private fun WorthCard(ledger: Ledger, add: () -> Unit) {
+private fun WorthCard(ledger: Ledger, debts: List<Debt>, add: () -> Unit) {
     val hidden = LocalHidden.current
-    val series = remember(ledger.accounts, ledger.rates) { ledger.worthSeries() }
+    val series = remember(ledger.accounts, ledger.rates, debts) { ledger.worthSeries(debts) }
     val last = series.lastOrNull()
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
         .background(Brush.linearGradient(listOf(Gold.copy(alpha = .16f), SurfaceTone, SurfaceTone)))) {
@@ -343,6 +351,9 @@ private fun WorthCard(ledger: Ledger, add: () -> Unit) {
                 Button(add) { Text("Add account") }
             } else {
                 Text(money(last.second, hidden = hidden), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Medium)
+                val owed = ledger.owed(debts)
+                if (owed > 0 && !hidden) Text("Assets " + money(last.second + owed) + " · Debts " + money(owed),
+                    color = Muted, style = MaterialTheme.typography.bodySmall)
                 if (series.size > 1 && !hidden) {
                     val diff = last.second - series.first().second
                     Text((if (diff > 0) "+" else "") + money(diff) + " since " + shortDate(series.first().first),
@@ -458,7 +469,7 @@ private fun Allocation(ledger: Ledger, latest: List<Balance>) {
 }
 
 @Composable
-private fun MonthNavigation(month: YearMonth, modifier: Modifier, move: (YearMonth) -> Unit) {
+internal fun MonthNavigation(month: YearMonth, modifier: Modifier, move: (YearMonth) -> Unit) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         IconButton({ move(month.minusMonths(1)) }) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous month") }
         Text(month.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)), style = MaterialTheme.typography.titleSmall)
