@@ -84,6 +84,7 @@ class MainActivity : FragmentActivity() {
             vault = db
             scheduleToday(applicationContext)
             scheduleRefresh(applicationContext)
+            scheduleCommute(applicationContext, db.read(COMMUTE, Commute()).downloads)
         }
     }
 

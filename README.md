@@ -32,7 +32,8 @@ Open **Wealth → Plan**.
 ## Discover and Today
 
 - **Discover → News** groups Malaysian, world, market, business and technology headlines. The Portfolio filter matches holdings against headlines on the phone. Tap a story to read the original or bookmark it for later.
-- **Discover → Podcasts** starts with Global News Podcast and Planet Money. Search Apple Podcasts or add an HTTPS feed. Stream episodes in the background, change speed, queue the next show and resume where you stopped. Saved episodes require a connection to stream.
+- **Discover → Podcasts** starts with Global News Podcast and Planet Money. Search Apple Podcasts or add an HTTPS feed. Stream episodes in the background, change speed, queue the next show and resume where you stopped. Episodes outside the commute downloads require a connection to stream.
+- **Discover → Start commute** plays the latest headlines aloud, then unheard episodes that fit your drive. Tap **Adjust** to change the 30-minute default. On Wi-Fi, Kafra downloads enough episodes for the way there and back. The next button on a car or headset skips to the next item.
 - **Today** brings together yesterday’s spending, bills due this week, budgets you have exceeded, account updates, headlines and your agenda. Tap **Add task** for priorities, recurring tasks and reminders. Use the bell to enable notifications or change the default 7 AM Malaysia time briefing. Android may delay alerts to conserve battery.
 - **Today → Journal** drafts each day from finished tasks, calendar events and spending, ready for your own notes. Use the agenda date to write about an earlier day. Turn on the evening reminder from the bell.
 - **Weekly review** compares tasks, spending, budgets, goals, upcoming bills and journal entries from Monday to Sunday.

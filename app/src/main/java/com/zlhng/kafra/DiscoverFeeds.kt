@@ -196,6 +196,9 @@ fun latestHeadlines(vault: Vault): List<Pair<String, String>> =
     briefingNews(vault.read(DISCOVER_FEEDS, initialFeeds).filterNot { it.topic == PODCAST }
         .map { vault.read(it.cacheKey, it) })
 
+internal fun cachedFeeds(vault: Vault): List<Channel> =
+    vault.read(DISCOVER_FEEDS, initialFeeds).map { vault.read(it.cacheKey, it) }
+
 @Composable
 internal fun observedFeeds(vault: Vault): List<Channel> {
     val sources = vault.observe(DISCOVER_FEEDS, initialFeeds)
@@ -231,7 +234,7 @@ internal fun portfolioStories(stories: List<Story>, symbols: List<String>): List
 
 private val feedRefresh = Mutex()
 private val downloadSlots = Semaphore(3)
-private val feedHttp by lazy { http.newBuilder().followSslRedirects(false).build() }
+internal val feedHttp by lazy { http.newBuilder().followSslRedirects(false).build() }
 
 private suspend fun downloadContent(url: String, limit: Long): String = downloadSlots.withPermit {
     val request = Request.Builder().url(requireNotNull(secureFeedUrl(url))).get().build()
