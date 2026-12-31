@@ -7,7 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assume.assumeTrue
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,7 +28,7 @@ class KafraPlanTest {
         val planner = vault.read(PLANNER_KEY, DayPlanner())
         val feeds = vault.read(DISCOVER_FEEDS, initialFeeds)
         val masked = vault.read("masked", false)
-        assumeTrue("Use a clean debug emulator", ledger.accounts.isEmpty() && ledger.entries.isEmpty() &&
+        assertTrue("Use a clean debug emulator", ledger.accounts.isEmpty() && ledger.entries.isEmpty() &&
             vault.read(PLAN_KEY, MoneyPlan()) == MoneyPlan() && !vault.read("lock", false))
         try {
             vault.put(DISCOVER_FEEDS, emptyList<Channel>())
