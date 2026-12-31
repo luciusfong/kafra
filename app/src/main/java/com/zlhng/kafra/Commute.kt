@@ -123,7 +123,7 @@ internal suspend fun speakHeadlines(context: Context, script: String, now: Long)
                 voice.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(id: String?) = Unit
                     override fun onDone(id: String?) { done.complete(true) }
-                    @Deprecated("Required by the platform class")
+                    @Suppress("OVERRIDE_DEPRECATION")
                     override fun onError(id: String?) { done.complete(false) }
                     override fun onError(id: String?, code: Int) { done.complete(false) }
                 })
