@@ -94,6 +94,19 @@ internal fun MoneyPlan.nextReminder(after: LocalDateTime): LocalDateTime? = bill
 internal fun nextAlert(planner: DayPlanner, plan: MoneyPlan, after: LocalDateTime): LocalDateTime? =
     listOfNotNull(planner.nextReminder(after), plan.nextReminder(after)).minOrNull()
 
+/** Generic wording for the lock screen. Null when there is nothing left to do. */
+internal fun alertText(planner: DayPlanner, plan: MoneyPlan, slot: LocalDateTime, written: Boolean): String? {
+    val time = slot.toLocalTime().toString()
+    if (planner.morningEnabled && planner.morningTime == time) return "Open your daily briefing and agenda."
+    val before = slot.minusSeconds(1)
+    val tasksOnly = planner.copy(morningEnabled = false, journalEnabled = false)
+    return listOfNotNull(
+        "a task due".takeIf { tasksOnly.nextReminder(before) == slot },
+        "a bill to pay".takeIf { plan.nextReminder(before) == slot },
+        "a journal entry to write".takeIf { planner.journalEnabled && planner.journalTime == time && !written }
+    ).ifEmpty { return null }.joinToString(" and ", "You have ", ".")
+}
+
 internal fun dueLabel(date: LocalDate, today: LocalDate): String {
     val days = ChronoUnit.DAYS.between(today, date)
     return when {

@@ -64,15 +64,9 @@ class TodayReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             remindersAllowed(context)
         ) {
             val morning = planner.morningEnabled && planner.morningTime == slot.toLocalTime().toString()
-            val task = planner.nextReminder(before) == slot
-            val bill = money.nextReminder(before) == slot
+            val written = slot.toLocalDate().toString() in Vault.get(context).read(JOURNAL_KEY, Journal()).days
             try {
-                showPrivateAlert(context, morning, when {
-                    morning -> "Open your daily briefing and agenda."
-                    task && bill -> "You have a task due and a bill to pay."
-                    bill -> "You have a bill to pay."
-                    else -> "You have a task due."
-                })
+                alertText(planner, money, slot, written)?.let { showPrivateAlert(context, morning, it) }
             } catch (_: SecurityException) {
                 // Notification permission may have been revoked while the worker was running.
             }
