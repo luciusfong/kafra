@@ -34,6 +34,8 @@ Open **Wealth → Plan**.
 - **Discover → News** groups Malaysian, world, market, business and technology headlines. The Portfolio filter matches holdings against headlines on the phone. Tap a story to read the original or bookmark it for later.
 - **Discover → Podcasts** starts with Global News Podcast and Planet Money. Search Apple Podcasts or add an HTTPS feed. Stream episodes in the background, change speed, queue the next show and resume where you stopped. Saved episodes require a connection to stream.
 - **Today** brings together yesterday’s spending, bills due this week, budgets you have exceeded, account updates, headlines and your agenda. Tap **Add task** for priorities, recurring tasks and reminders. Use the bell to enable notifications or change the default 7 AM Malaysia time briefing. Android may delay alerts to conserve battery.
+- **Today → Journal** drafts each day from finished tasks, calendar events and spending, ready for your own notes. Use the agenda date to write about an earlier day. Turn on the evening reminder from the bell.
+- **Weekly review** compares tasks, spending, budgets, goals, upcoming bills and journal entries from Monday to Sunday.
 - **Today → Inbox → Google** optionally connects [Google Calendar and Gmail](GOOGLE.md) with read access. Turn a message into a task or draft a reply for review in Gmail. Supported devices can generate summaries and drafts locally with Gemini Nano. Other devices can use excerpts and templates.
 
 ## Protect and move your data
@@ -42,7 +44,7 @@ The eye icon hides sensitive details. For access control, enable biometric locki
 
 **Back up before uninstalling or changing phones.** Go to **Settings → Encrypted backup → Export**, enter a unique password of at least 10 characters and save the `.kafra` file somewhere private outside the app. Passwords cannot be recovered. Keep backups, statements, signing keys and credentials out of the public repository.
 
-To restore, choose **Restore**, confirm replacement, enter the password and select the file. This replaces the ledger, plan, AI records, planner, subscriptions, saved items and listening state. The backup excludes provider credentials, email and calendar caches. Reconnect Google after restoring. On a new phone, reconnect your brokers too.
+To restore, choose **Restore**, confirm replacement, enter the password and select the file. This replaces the ledger, plan, journal, AI records, planner, subscriptions, saved items and listening state. The backup excludes provider credentials, email and calendar caches. Reconnect Google after restoring. On a new phone, reconnect your brokers too.
 
 ## Install or build
 

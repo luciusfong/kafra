@@ -178,6 +178,7 @@ fun TodayScreen(vault: Vault) {
             }
         }
         if (!hidden) {
+            item { JournalPanel(vault, date, current, plan) }
             item {
                 GooglePanel(vault) { subject ->
                     select(current)
@@ -188,10 +189,12 @@ fun TodayScreen(vault: Vault) {
         item { HeadlinesPanel(vault) }
     }
     if (preferences) {
-        ReminderSheet(plan, permitted, { preferences = false }) { enabled, time ->
-            vault.update(PLANNER_KEY, DayPlanner()) { it.copy(morningEnabled = enabled, morningTime = time) }
+        ReminderSheet(plan, permitted, { preferences = false }) { enabled, time, journal, evening ->
+            vault.update(PLANNER_KEY, DayPlanner()) {
+                it.copy(morningEnabled = enabled, morningTime = time, journalEnabled = journal, journalTime = evening)
+            }
             preferences = false
-            reschedule(enabled)
+            reschedule(enabled || journal)
         }
     }
     if (upcomingOpen && !hidden) {
@@ -377,12 +380,14 @@ private fun PlannerRow(occurrence: TaskOccurrence, date: LocalDate, onOpen: () -
 
 @Composable
 private fun ReminderSheet(
-    plan: DayPlanner, permitted: Boolean, close: () -> Unit, save: (Boolean, String) -> Unit
+    plan: DayPlanner, permitted: Boolean, close: () -> Unit, save: (Boolean, String, Boolean, String) -> Unit
 ) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(plan.morningEnabled) }
     var time by remember { mutableStateOf(plan.morningTime) }
-    Sheet("Daily reminder", close) {
+    var journal by remember { mutableStateOf(plan.journalEnabled) }
+    var evening by remember { mutableStateOf(plan.journalTime) }
+    Sheet("Daily reminders", close) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Morning briefing", Modifier.weight(1f))
             Switch(checked = enabled, onCheckedChange = { enabled = it })
@@ -394,6 +399,17 @@ private fun ReminderSheet(
                 Text("$time Malaysia time")
             }
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Evening journal", Modifier.weight(1f))
+            Switch(checked = journal, onCheckedChange = { journal = it })
+        }
+        if (journal) {
+            OutlinedButton(onClick = { pickTime(context, evening) { evening = it } }, Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.Schedule, null)
+                Spacer(Modifier.width(8.dp))
+                Text("$evening Malaysia time")
+            }
+        }
         Text(
             "Reminders keep balances, message subjects and task names private. Android may delay alerts to save battery.",
             color = Muted, style = MaterialTheme.typography.bodyMedium
@@ -402,8 +418,8 @@ private fun ReminderSheet(
             Text("Notifications are off for Kafra.", color = Coral, style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { notificationSettings(context) }) { Text("Android notification settings") }
         }
-        Button(onClick = { save(enabled, time) }, Modifier.fillMaxWidth()) {
-            Text(if (enabled && !permitted) "Enable notifications" else "Save reminder")
+        Button(onClick = { save(enabled, time, journal, evening) }, Modifier.fillMaxWidth()) {
+            Text(if ((enabled || journal) && !permitted) "Enable notifications" else "Save reminders")
         }
     }
 }

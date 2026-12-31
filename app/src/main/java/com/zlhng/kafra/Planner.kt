@@ -28,14 +28,18 @@ internal data class PlannerTask(
     val repeat: TaskRepeat = TaskRepeat.ONCE,
     val remind: Boolean = false,
     val completed: Set<String> = emptySet(),
-    val id: String = UUID.randomUUID().toString()
+    val id: String = UUID.randomUUID().toString(),
+    // Due date to the day it was ticked. Overdue work is often finished later.
+    val doneOn: Map<String, String> = emptyMap()
 )
 
 @Serializable
 internal data class DayPlanner(
     val tasks: List<PlannerTask> = emptyList(),
     val morningEnabled: Boolean = true,
-    val morningTime: String = "07:00"
+    val morningTime: String = "07:00",
+    val journalEnabled: Boolean = false,
+    val journalTime: String = "21:00"
 )
 
 // CalendarAgenda only needs a stable key and a sortable time. Empty times are all-day.
@@ -45,11 +49,12 @@ internal data class TaskOccurrence(val task: PlannerTask, val date: LocalDate) {
     val done: Boolean get() = date.toString() in task.completed
 }
 
-internal fun DayPlanner.toggle(occurrence: TaskOccurrence): DayPlanner {
+internal fun DayPlanner.toggle(occurrence: TaskOccurrence, on: LocalDate = today()): DayPlanner {
     val key = occurrence.date.toString()
     return copy(tasks = tasks.map { task ->
         if (task.id != occurrence.task.id) task
-        else task.copy(completed = if (key in task.completed) task.completed - key else task.completed + key)
+        else if (key in task.completed) task.copy(completed = task.completed - key, doneOn = task.doneOn - key)
+        else task.copy(completed = task.completed + key, doneOn = task.doneOn + (key to on.toString()))
     })
 }
 
@@ -121,10 +126,11 @@ internal fun DayPlanner.nextReminder(after: LocalDateTime): LocalDateTime? {
     fun firstDay(time: LocalTime): LocalDate =
         if (time > after.toLocalTime()) after.toLocalDate() else after.toLocalDate().plusDays(1)
     val morning = parsePlannerTime(morningTime)?.takeIf { morningEnabled }?.let { firstDay(it).atTime(it) }
+    val journal = parsePlannerTime(journalTime)?.takeIf { journalEnabled }?.let { firstDay(it).atTime(it) }
     val nextTask = tasks.mapNotNull { task ->
         if (!task.remind) return@mapNotNull null
         val time = parsePlannerTime(task.time) ?: return@mapNotNull null
         task.nextIncomplete(firstDay(time))?.atTime(time)
     }.minOrNull()
-    return listOfNotNull(morning, nextTask).minOrNull()
+    return listOfNotNull(morning, journal, nextTask).minOrNull()
 }
