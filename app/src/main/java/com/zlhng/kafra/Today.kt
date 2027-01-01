@@ -425,7 +425,7 @@ private fun ReminderSheet(
 }
 
 @Composable
-private fun TaskSheet(
+internal fun TaskSheet(
     task: PlannerTask, existing: Boolean, close: () -> Unit, save: (PlannerTask?) -> Unit
 ) {
     val context = LocalContext.current

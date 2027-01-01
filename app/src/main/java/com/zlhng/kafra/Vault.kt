@@ -155,6 +155,7 @@ class Vault private constructor(context: Context) {
         archive.documents["planner"]?.let { json.decodeFromString<DayPlanner>(it) }
         archive.documents[PLAN_KEY]?.let { json.decodeFromString<MoneyPlan>(it) }
         archive.documents[JOURNAL_KEY]?.let { json.decodeFromString<Journal>(it) }
+        archive.documents[CLAIMS]?.let { json.decodeFromString<ClaimBook>(it) }
         archive.documents["ai"]?.let { json.decodeFromString<AiHistory>(it) }
         archive.documents[DISCOVER_SAVED]?.let { json.decodeFromString<List<Story>>(it) }
         archive.documents[DISCOVER_FEEDS]?.let { json.decodeFromString<List<Channel>>(it) }
@@ -173,4 +174,4 @@ class Vault private constructor(context: Context) {
 }
 
 @Serializable private data class Archive(val version: Int = 1, val documents: Map<String,String>)
-private fun portable(key: String) = key in setOf("ledger", "planner", PLAN_KEY, JOURNAL_KEY, "ai", "library", "discover.preferences", "discover.listening", COMMUTE)
+private fun portable(key: String) = key in setOf("ledger", "planner", PLAN_KEY, JOURNAL_KEY, CLAIMS, "ai", "library", "discover.preferences", "discover.listening", COMMUTE)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_surface" android:gravity="center"
+    android:orientation="horizontal" android:padding="8dp">
+    <TextView android:id="@+id/quick_spend" style="@style/WidgetButton"
+        android:layout_marginEnd="8dp" android:background="@drawable/widget_button_gold"
+        android:text="@string/quick_spend" android:textColor="#101312"/>
+    <TextView android:id="@+id/quick_task" style="@style/WidgetButton"
+        android:background="@drawable/widget_button_dark"
+        android:text="@string/quick_task" android:textColor="#EBC58B"/>
+</LinearLayout>

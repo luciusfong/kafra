@@ -29,6 +29,14 @@ Open **Wealth → Plan**.
 - **Debts** are dated amounts owed. They reduce net worth from their first date. Add a payment and an effective yearly rate to estimate the payoff date.
 - **Goals** track a typed amount or one linked account, and show how much to set aside each month.
 
+## Claims
+
+Open **Wealth → Claims** to record work trips, mileage, per diem and receipts. Both the first and last day of a trip count towards per diem, and a day shared by two trips counts once. Set your rates under **Rates and details**. Export a claim as a CSV file, then mark it as submitted and paid. Claims do not change your net worth or transactions.
+
+## Quick add widget
+
+Long-press the home screen, choose **Widgets → Kafra** and add **Kafra quick add**. It has two buttons, for a transaction and a task, and never shows your data. If app lock is on, Kafra asks you to unlock first.
+
 ## Discover and Today
 
 - **Discover → News** groups Malaysian, world, market, business and technology headlines. The Portfolio filter matches holdings against headlines on the phone. Tap a story to read the original or bookmark it for later.
@@ -45,7 +53,7 @@ The eye icon hides sensitive details. For access control, enable biometric locki
 
 **Back up before uninstalling or changing phones.** Go to **Settings → Encrypted backup → Export**, enter a unique password of at least 10 characters and save the `.kafra` file somewhere private outside the app. Passwords cannot be recovered. Keep backups, statements, signing keys and credentials out of the public repository.
 
-To restore, choose **Restore**, confirm replacement, enter the password and select the file. This replaces the ledger, plan, journal, AI records, planner, subscriptions, saved items and listening state. The backup excludes provider credentials, email and calendar caches. Reconnect Google after restoring. On a new phone, reconnect your brokers too.
+To restore, choose **Restore**, confirm replacement, enter the password and select the file. This replaces the ledger, plan, journal, claims, AI records, planner, subscriptions, saved items and listening state. The backup excludes provider credentials, email and calendar caches. Reconnect Google after restoring. On a new phone, reconnect your brokers too.
 
 ## Install or build
 
