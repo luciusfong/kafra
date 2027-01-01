@@ -128,7 +128,7 @@ fun WealthScreen(vault: Vault) {
                         if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                         else Icon(Icons.Rounded.Refresh, "Refresh connected accounts and exchange rates")
                     }
-                    if (view != 3) FilledIconButton(onClick = {
+                    if (view < 3) FilledIconButton(onClick = {
                         open(if (view == 2) WealthDialog.Transaction(account = selected) else WealthDialog.Pick(false))
                     }) { Icon(Icons.Rounded.Add, if (view == 2) "Add transaction" else "Add account") }
                 }
@@ -136,7 +136,7 @@ fun WealthScreen(vault: Vault) {
         }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Overview", "Accounts", "Activity", "Plan").forEachIndexed { i, s -> Tag(s, view == i) { switch(i) } }
+                listOf("Overview", "Accounts", "Activity", "Plan", "Claims").forEachIndexed { i, s -> Tag(s, view == i) { switch(i) } }
             }
         }
         if (message.isNotEmpty()) item {
@@ -175,6 +175,11 @@ fun WealthScreen(vault: Vault) {
             item {
                 if (hidden) Panel { Text("Show amounts to see your plan.", color = Muted) }
                 else PlanPanel(vault, ledger, plan, month, flow, { period = it.toString() }, remind)
+            }
+        } else if (view == 4) {
+            item {
+                if (hidden) Panel { Text("Show amounts to see your claims.", color = Muted) }
+                else ClaimsPanel(vault)
             }
         } else {
             item {

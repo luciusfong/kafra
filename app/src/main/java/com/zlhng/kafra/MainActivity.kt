@@ -41,6 +41,7 @@ class MainActivity : FragmentActivity() {
     private var failed by mutableStateOf(false)
     private var locked by mutableStateOf(false)
     private var page by mutableIntStateOf(0)
+    private var quick by mutableStateOf<String?>(null)
     private var authenticating = false
     private var pending: (() -> Unit)? = null
     private lateinit var prompt: BiometricPrompt
@@ -50,6 +51,7 @@ class MainActivity : FragmentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         page = savedInstanceState?.getInt("page") ?: if (intent.getBooleanExtra("today",false)) 2 else 0
+        quick = if (savedInstanceState == null) intent.getStringExtra(QUICK) else savedInstanceState.getString(QUICK)
         prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this),
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
@@ -72,7 +74,10 @@ class MainActivity : FragmentActivity() {
                             Modifier.padding(24.dp)) else CircularProgressIndicator()
                     } else {
                         Shell(db,page,{ page = it },{ authenticate(it) })
+                        // A form opened after the lock screen would cover it, so wait until Kafra is unlocked.
+                        val adding = quick
                         if (locked) LockScreen { authenticate() }
+                        else if (adding != null) key(adding) { QuickAdd(db, adding) { quick = null } }
                     }
                 }
             }
@@ -103,11 +108,13 @@ class MainActivity : FragmentActivity() {
     }
     override fun onSaveInstanceState(state: Bundle) {
         state.putInt("page", page)
+        state.putString(QUICK, quick)
         super.onSaveInstanceState(state)
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra("today",false)) page = 2
+        intent.getStringExtra(QUICK)?.let { quick = it }
     }
 }
 

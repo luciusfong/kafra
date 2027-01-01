@@ -26,6 +26,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <receiver android:name=".QuickAddWidget" android:exported="false" android:label="Kafra quick add">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_add_widget"/>
+        </receiver>
         <service android:name=".KafraPlaybackService" android:exported="false"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
